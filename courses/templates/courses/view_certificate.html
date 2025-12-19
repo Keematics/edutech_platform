@@ -1,0 +1,98 @@
+<!-- templates/courses/view_certificate.html -->
+{% extends 'base.html' %}
+
+{% block title %}Certificate - {{ certificate.enrollment.certification.title }}{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'courses:achievements' %}">Achievements</a></li>
+                <li class="breadcrumb-item active">Certificate</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8 offset-lg-2">
+        <div class="card">
+            <div class="card-header bg-success text-white text-center">
+                <h3 class="mb-0"><i class="fas fa-certificate"></i> Certificate of Completion</h3>
+            </div>
+            <div class="card-body text-center p-5" style="background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);">
+                <div class="certificate-preview border border-3 p-5 bg-white rounded">
+                    <i class="fas fa-award fa-4x mb-4" style="color: var(--accent-primary);"></i>
+                    
+                    <h1 class="mb-4" style="color: var(--accent-primary);">Certificate of Completion</h1>
+                    
+                    <p class="lead">This is to certify that</p>
+                    
+                    <h2 class="my-4" style="color: var(--text-primary);">
+                        {{ certificate.enrollment.learner.first_name }} {{ certificate.enrollment.learner.last_name }}
+                    </h2>
+                    
+                    <p class="lead">has successfully completed the professional certification</p>
+                    
+                    <h3 class="my-4" style="color: var(--accent-secondary);">
+                        {{ certificate.enrollment.certification.title }}
+                    </h3>
+                    
+                    <p class="text-muted mb-4">
+                        Issued on {{ certificate.issued_at|date:"F d, Y" }}
+                    </p>
+                    
+                    <div class="row mt-5">
+                        <div class="col-md-6">
+                            <div class="border-top border-dark pt-2">
+                                <strong>{{ certificate.enrollment.certification.tutor.first_name }} {{ certificate.enrollment.certification.tutor.last_name }}</strong>
+                                <br><small class="text-muted">Course Instructor</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="border-top border-dark pt-2">
+                                <strong>EduTech Platform</strong>
+                                <br><small class="text-muted">Certification Authority</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <p class="text-muted mt-4 small">
+                        Certificate Number: {{ certificate.certificate_number }}
+                    </p>
+                </div>
+            </div>
+            <div class="card-footer text-center">
+                <div class="btn-group" role="group">
+                    {% if certificate.certificate_file %}
+                    <a href="{{ certificate.certificate_file.url }}" 
+                       class="btn btn-success" download>
+                        <i class="fas fa-download"></i> Download PDF
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'courses:achievements' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-arrow-left"></i> Back to Achievements
+                    </a>
+                    <button class="btn btn-outline-secondary" onclick="window.print()">
+                        <i class="fas fa-print"></i> Print
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="alert alert-info mt-4">
+            <i class="fas fa-info-circle"></i> 
+            <strong>Verification:</strong> This certificate can be verified using the certificate number: 
+            <code>{{ certificate.certificate_number }}</code>
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    .breadcrumb, .card-footer, .alert, nav, footer { display: none !important; }
+    .card { border: none !important; box-shadow: none !important; }
+}
+</style>
+{% endblock %}

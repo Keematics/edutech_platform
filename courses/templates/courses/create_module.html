@@ -1,0 +1,220 @@
+<!-- templates/courses/create_module.html -->
+{% extends 'base.html' %}
+
+{% block title %}Create Module - EduTech{% endblock %}
+
+{% block extra_css %}
+<style>
+.content-type-fields { display: none; }
+.content-type-fields.active { display: block; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-10 offset-md-1">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'accounts:tutor_dashboard' %}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'courses:manage_course' course.id %}">{{ course.title|truncatewords:5 }}</a></li>
+                <li class="breadcrumb-item active">Create Module</li>
+            </ol>
+        </nav>
+        
+        <div class="card">
+            <div class="card-header">
+                <h3 class="mb-0"><i class="fas fa-puzzle-piece"></i> Create New Module</h3>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" id="moduleForm">
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label for="{{ form.title.id_for_label }}" class="form-label">Module Title *</label>
+                            {{ form.title }}
+                            {% if form.title.errors %}
+                                <div class="text-danger">{{ form.title.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            <label for="{{ form.order.id_for_label }}" class="form-label">Order *</label>
+                            {{ form.order }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.module_type.id_for_label }}" class="form-label">Module Type *</label>
+                        {{ form.module_type }}
+                        <small class="form-text text-muted">Select the type of content for this module</small>
+                    </div>
+                    
+                    <!-- Video Fields -->
+                    <div id="video-fields" class="content-type-fields">
+                        <div class="mb-3">
+                            <label for="{{ form.video_url.id_for_label }}" class="form-label">
+                                Video URL <i class="fas fa-video"></i>
+                            </label>
+                            {{ form.video_url }}
+                            <small class="form-text text-muted">YouTube or Vimeo URL</small>
+                        </div>
+                    </div>
+                    
+                    <!-- Text Fields -->
+                    <div id="text-fields" class="content-type-fields">
+                        <div class="mb-3">
+                            <label for="{{ form.text_content.id_for_label }}" class="form-label">
+                                Text Content <i class="fas fa-file-alt"></i>
+                            </label>
+                            {{ form.text_content }}
+                            <small class="form-text text-muted">
+                                Format text with HTML: &lt;p&gt; for paragraphs, &lt;strong&gt; for bold, 
+                                &lt;a href="url"&gt; for links
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <!-- Image Fields -->
+                    <div id="image-fields" class="content-type-fields">
+                        <div class="mb-3">
+                            <label for="{{ form.image.id_for_label }}" class="form-label">
+                                Image <i class="fas fa-image"></i>
+                            </label>
+                            {{ form.image }}
+                            <small class="form-text text-muted">Upload an image (max 5MB)</small>
+                        </div>
+                    </div>
+                    
+                    <!-- Mixed Content Fields -->
+                    <div id="mixed-fields" class="content-type-fields">
+                        <div class="mb-3">
+                            <label class="form-label">Video URL (Optional)</label>
+                            <input type="url" class="form-control" name="video_url_mixed" placeholder="https://youtube.com/watch?v=...">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Text Content (Optional)</label>
+                            <textarea class="form-control" name="text_content_mixed" rows="5"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Image (Optional)</label>
+                            <input type="file" class="form-control" name="image_mixed">
+                        </div>
+                    </div>
+                    
+                    <!-- Assessment Fields -->
+                    <div id="assessment-fields" class="content-type-fields">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> You'll add questions after creating the assessment module.
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="{{ form.pass_percentage.id_for_label }}" class="form-label">
+                                    Pass Percentage *
+                                </label>
+                                {{ form.pass_percentage }}
+                                <small class="form-text text-muted">Min score to pass (default: 80%)</small>
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label for="{{ form.max_attempts.id_for_label }}" class="form-label">
+                                    Max Attempts *
+                                </label>
+                                {{ form.max_attempts }}
+                                <small class="form-text text-muted">Number of tries allowed</small>
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label for="{{ form.retry_cooldown_hours.id_for_label }}" class="form-label">
+                                    Retry Cooldown (Hours) *
+                                </label>
+                                {{ form.retry_cooldown_hours }}
+                                <small class="form-text text-muted">Wait time before retry</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        {{ form.is_assessment }}
+                        <label class="form-check-label" for="{{ form.is_assessment.id_for_label }}">
+                            This is an assessment module (MCQ quiz)
+                        </label>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'courses:manage_course' course.id %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Create Module
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const moduleTypeSelect = document.getElementById('module_type_select');
+const isAssessmentCheck = document.getElementById('is_assessment_check');
+
+function updateFieldsVisibility() {
+    // Hide all content type fields
+    document.querySelectorAll('.content-type-fields').forEach(el => {
+        el.classList.remove('active');
+    });
+    
+    const selectedType = moduleTypeSelect.value;
+    
+    // Show relevant fields
+    if (selectedType === 'video') {
+        document.getElementById('video-fields').classList.add('active');
+    } else if (selectedType === 'text') {
+        document.getElementById('text-fields').classList.add('active');
+    } else if (selectedType === 'image') {
+        document.getElementById('image-fields').classList.add('active');
+    } else if (selectedType === 'mixed') {
+        document.getElementById('mixed-fields').classList.add('active');
+    } else if (selectedType === 'assessment') {
+        document.getElementById('assessment-fields').classList.add('active');
+        isAssessmentCheck.checked = true;
+    }
+}
+
+moduleTypeSelect.addEventListener('change', updateFieldsVisibility);
+isAssessmentCheck.addEventListener('change', function() {
+    if (this.checked) {
+        moduleTypeSelect.value = 'assessment';
+        updateFieldsVisibility();
+    }
+});
+
+// Initial load
+updateFieldsVisibility();
+
+// Form validation
+document.getElementById('moduleForm').addEventListener('submit', function(e) {
+    const moduleType = moduleTypeSelect.value;
+    const videoUrl = document.querySelector('input[name="video_url"]');
+    const textContent = document.querySelector('textarea[name="text_content"]');
+    const imageFile = document.querySelector('input[name="image"]');
+    
+    if (moduleType === 'video' && videoUrl && !videoUrl.value.trim()) {
+        e.preventDefault();
+        alert('Please provide a video URL for video module');
+    }
+    
+    if (moduleType === 'text' && textContent && !textContent.value.trim()) {
+        e.preventDefault();
+        alert('Please provide text content for text module');
+    }
+    
+    if (moduleType === 'image' && imageFile && !imageFile.files.length) {
+        e.preventDefault();
+        alert('Please upload an image for image module');
+    }
+});
+</script>
+{% endblock %}

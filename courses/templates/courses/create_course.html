@@ -1,0 +1,86 @@
+<!-- templates/courses/create_course.html -->
+{% extends 'base.html' %}
+
+{% block title %}Create Course - EduTech{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'accounts:tutor_dashboard' %}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'courses:manage_certification' certification.id %}">{{ certification.title|truncatewords:5 }}</a></li>
+                <li class="breadcrumb-item active">Create Course</li>
+            </ol>
+        </nav>
+        
+        <div class="card">
+            <div class="card-header">
+                <h3 class="mb-0"><i class="fas fa-plus-circle"></i> Create New Course</h3>
+            </div>
+            <div class="card-body">
+                <form method="post" id="courseForm">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.title.id_for_label }}" class="form-label">Course Title *</label>
+                        {{ form.title }}
+                        {% if form.title.errors %}
+                            <div class="text-danger">{{ form.title.errors.0 }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted">e.g., "Introduction to Networking Fundamentals"</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">Description *</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="text-danger">{{ form.description.errors.0 }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted">Describe what this course covers</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.order.id_for_label }}" class="form-label">Course Order *</label>
+                        {{ form.order }}
+                        {% if form.order.errors %}
+                            <div class="text-danger">{{ form.order.errors.0 }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted">Order in which this course appears (0 = first)</small>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> After creating the course, you can add modules (video, text, assessments).
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'courses:manage_certification' certification.id %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Create Course
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('courseForm').addEventListener('submit', function(e) {
+    const title = document.querySelector('input[name="title"]');
+    const description = document.querySelector('textarea[name="description"]');
+    
+    if (title.value.trim().length < 5) {
+        e.preventDefault();
+        alert('Course title must be at least 5 characters long');
+    }
+    
+    if (description.value.trim().length < 10) {
+        e.preventDefault();
+        alert('Description must be at least 10 characters long');
+    }
+});
+</script>
+{% endblock %}

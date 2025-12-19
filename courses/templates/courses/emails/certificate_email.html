@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: #A49966; color: white; padding: 20px; text-align: center; }
+        .content { padding: 20px; background: #f9f9f9; }
+        .button { background: #A49966; color: white; padding: 10px 20px; 
+                  text-decoration: none; display: inline-block; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Congratulations!</h1>
+        </div>
+        <div class="content">
+            <h2>Dear {{ learner_name }},</h2>
+            <p>We are thrilled to inform you that you have successfully completed the 
+               <strong>{{ certification_title }}</strong> professional certification!</p>
+            
+            <p>Your certificate has been attached to this email. You can also download it 
+               anytime from your achievements page on the EduTech platform.</p>
+            
+            <p><strong>Certificate Number:</strong> {{ certificate_number }}</p>
+            <p><strong>Issue Date:</strong> {{ issue_date }}</p>
+            
+            <p>This certificate validates your skills and knowledge in computer networking 
+               and hardware maintenance. Share it with potential employers and on your 
+               professional profiles!</p>
+            
+            <p>Continue learning and exploring more certifications on EduTech.</p>
+            
+            <p>Best regards,<br>
+            The EduTech Team</p>
+        </div>
+    </div>
+</body>
+</html>

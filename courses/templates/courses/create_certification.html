@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Certification - EduTech{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="mb-0"><i class="fas fa-plus-circle"></i> Create Professional Certification</h3>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" id="certificationForm">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.title.id_for_label }}" class="form-label">
+                            Certification Title * <i class="fas fa-info-circle" title="Clear, descriptive title"></i>
+                        </label>
+                        {{ form.title }}
+                        {% if form.title.errors %}
+                            <div class="text-danger">{{ form.title.errors.0 }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted">
+                            e.g., "Network Administrator Professional Certificate" or "Hardware Maintenance Specialist"
+                        </small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">
+                            Description *
+                        </label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="text-danger">{{ form.description.errors.0 }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted">
+                            Describe what learners will gain from this certification
+                        </small>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.difficulty_level.id_for_label }}" class="form-label">
+                                Difficulty Level *
+                            </label>
+                            {{ form.difficulty_level }}
+                            {% if form.difficulty_level.errors %}
+                                <div class="text-danger">{{ form.difficulty_level.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.duration_weeks.id_for_label }}" class="form-label">
+                                Duration (Weeks) *
+                            </label>
+                            {{ form.duration_weeks }}
+                            {% if form.duration_weeks.errors %}
+                                <div class="text-danger">{{ form.duration_weeks.errors.0 }}</div>
+                            {% endif %}
+                            <small class="form-text text-muted">Estimated time to complete</small>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.thumbnail.id_for_label }}" class="form-label">
+                            Certification Thumbnail
+                        </label>
+                        {{ form.thumbnail }}
+                        {% if form.thumbnail.errors %}
+                            <div class="text-danger">{{ form.thumbnail.errors.0 }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted">
+                            Upload an attractive image (recommended size: 800x600px, max 2MB)
+                        </small>
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        {{ form.is_published }}
+                        <label class="form-check-label" for="{{ form.is_published.id_for_label }}">
+                            Publish immediately (make visible to learners)
+                        </label>
+                        <small class="form-text text-muted d-block">
+                            You can publish later after adding courses
+                        </small>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-lightbulb"></i> <strong>Tip:</strong> 
+                        After creating the certification, you'll be able to add courses and modules to build your complete program.
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'accounts:tutor_dashboard' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Create Certification
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('certificationForm').addEventListener('submit', function(e) {
+    const title = document.querySelector('input[name="title"]');
+    const description = document.querySelector('textarea[name="description"]');
+    const duration = document.querySelector('input[name="duration_weeks"]');
+    
+    let isValid = true;
+    
+    if (title.value.trim().length < 10) {
+        alert('Certification title must be at least 10 characters long');
+        isValid = false;
+    }
+    
+    if (description.value.trim().length < 20) {
+        alert('Description must be at least 20 characters long');
+        isValid = false;
+    }
+    
+    if (duration.value < 1 || duration.value > 104) {
+        alert('Duration must be between 1 and 104 weeks');
+        isValid = false;
+    }
+    
+    if (!isValid) {
+        e.preventDefault();
+    }
+});
+</script>
+{% endblock %}

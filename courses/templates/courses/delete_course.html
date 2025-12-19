@@ -1,0 +1,27 @@
+<!-- templates/courses/delete_course.html -->
+{% extends 'base.html' %}
+{% block title %}Delete Course{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-md-6 offset-md-3">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h4 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Confirm Delete</h4>
+            </div>
+            <div class="card-body">
+                <p>Delete course: <strong>{{ course.title }}</strong>?</p>
+                <div class="alert alert-warning">
+                    This will delete all {{ course.modules.count }} module(s) and cannot be undone.
+                </div>
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'courses:manage_course' course.id %}" class="btn btn-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-danger"><i class="fas fa-trash"></i> Delete</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

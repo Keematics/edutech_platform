@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+
+{% block title %}Learner Dashboard - EduTech{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h2 class="mb-0"><i class="fas fa-th-large"></i> My Learning Dashboard</h2>
+        <p class="text-muted">Welcome back, {{ user.first_name|default:user.username }}!</p>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-book-reader fa-3x mb-3" style="color: var(--accent-primary);"></i>
+                <h3 class="mb-0">{{ total_enrollments }}</h3>
+                <p class="text-muted mb-0">Active Enrollments</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-certificate fa-3x mb-3" style="color: var(--accent-primary);"></i>
+                <h3 class="mb-0">{{ completed_certifications }}</h3>
+                <p class="text-muted mb-0">Certificates Earned</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-trophy fa-3x mb-3" style="color: var(--accent-primary);"></i>
+                <h3 class="mb-0">
+                    {% if enrollment_data %}
+                        {{ enrollment_data|length }}
+                    {% else %}
+                        0
+                    {% endif %}
+                </h3>
+                <p class="text-muted mb-0">In Progress</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- My Current Enrollments -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="fas fa-graduation-cap"></i> My Current Enrollments</h4>
+                <a href="{% url 'courses:certification_list' %}" class="btn btn-sm btn-primary">
+                    <i class="fas fa-plus"></i> Browse More Courses
+                </a>
+            </div>
+            <div class="card-body">
+                {% if enrollment_data %}
+                    <div class="row">
+                        {% for item in enrollment_data %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title">{{ item.enrollment.certification.title }}</h5>
+                                    <p class="card-text text-muted">
+                                        <small>
+                                            <i class="fas fa-calendar-alt"></i> 
+                                            Enrolled: {{ item.enrollment.enrolled_at|date:"M d, Y" }}
+                                        </small>
+                                    </p>
+                                    
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>Progress</span>
+                                            <span class="fw-bold">{{ item.progress }}%</span>
+                                        </div>
+                                        <div class="progress" style="height: 20px;">
+                                            <div class="progress-bar" role="progressbar" 
+                                                 style="width: '{{ item.progress }}%;'" 
+                                                 aria-valuenow="{{ item.progress }}" 
+                                                 aria-valuemin="0" aria-valuemax="100">
+                                                {{ item.progress }}%
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    {% if item.is_completed %}
+                                        <span class="badge bg-success mb-2">
+                                            <i class="fas fa-check-circle"></i> Completed
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-info mb-2">
+                                            <i class="fas fa-clock"></i> In Progress
+                                        </span>
+                                    {% endif %}
+                                    
+                                    <div class="d-grid">
+                                        <a href="{% url 'courses:my_learning' item.enrollment.id %}" 
+                                           class="btn btn-primary">
+                                            <i class="fas fa-play"></i> Continue Learning
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-book-open fa-4x mb-3" style="color: var(--accent-secondary);"></i>
+                        <h5>You haven't enrolled in any certifications yet</h5>
+                        <p class="text-muted">Start your learning journey today!</p>
+                        <a href="{% url 'courses:certification_list' %}" class="btn btn-primary">
+                            <i class="fas fa-search"></i> Browse Certifications
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Certificates Earned -->
+{% if certificates %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="fas fa-award"></i> My Certificates</h4>
+                <a href="{% url 'courses:achievements' %}" class="btn btn-sm btn-outline-primary">
+                    View All <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for certificate in certificates|slice:":3" %}
+                    <div class="col-md-4 mb-3">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <i class="fas fa-certificate fa-3x mb-3" style="color: var(--accent-primary);"></i>
+                                <h6 class="card-title">{{ certificate.enrollment.certification.title }}</h6>
+                                <p class="card-text">
+                                    <small class="text-muted">
+                                        Issued: {{ certificate.issued_at|date:"M d, Y" }}<br>
+                                        Certificate #: {{ certificate.certificate_number }}
+                                    </small>
+                                </p>
+                                <a href="{% url 'courses:view_certificate' certificate.id %}" 
+                                   class="btn btn-sm btn-primary">
+                                    <i class="fas fa-eye"></i> View Certificate
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Available Certifications -->
+{% if available_certifications %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="fas fa-star"></i> Recommended for You</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for cert in available_certifications %}
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100">
+                            {% if cert.thumbnail %}
+                                <img src="{{ cert.thumbnail.url }}" class="card-img-top" alt="{{ cert.title }}">
+                            {% else %}
+                                <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 200px;">
+                                    <i class="fas fa-laptop-code fa-4x text-white"></i>
+                                </div>
+                            {% endif %}
+                            <div class="card-body">
+                                <h5 class="card-title">{{ cert.title|truncatewords:8 }}</h5>
+                                <p class="card-text">{{ cert.description|truncatewords:15 }}</p>
+                                <p class="mb-2">
+                                    <span class="badge bg-info">{{ cert.difficulty_level|title }}</span>
+                                    <span class="badge bg-secondary">{{ cert.duration_weeks }} weeks</span>
+                                </p>
+                                <small class="text-muted">
+                                    <i class="fas fa-users"></i> {{ cert.enrolled_count }} enrolled
+                                </small>
+                            </div>
+                            <div class="card-footer bg-transparent">
+                                <a href="{% url 'courses:certification_detail' cert.id %}" 
+                                   class="btn btn-primary w-100">
+                                    <i class="fas fa-info-circle"></i> View Details
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

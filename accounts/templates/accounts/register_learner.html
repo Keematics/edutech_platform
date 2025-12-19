@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}Register as Learner - EduTech{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="card shadow">
+            <div class="card-header text-center">
+                <h3><i class="fas fa-user-graduate"></i> Register as Learner</h3>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" id="learnerRegisterForm">
+                    {% csrf_token %}
+                    
+                    <h5 class="mb-3">Account Information</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Username *</label>
+                            {{ form.username }}
+                            {% if form.username.errors %}
+                                <div class="text-danger">{{ form.username.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email *</label>
+                            {{ form.email }}
+                            {% if form.email.errors %}
+                                <div class="text-danger">{{ form.email.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">First Name *</label>
+                            {{ form.first_name }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Last Name *</label>
+                            {{ form.last_name }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Password *</label>
+                            {{ form.password1 }}
+                            <small class="form-text text-muted">Min 8 characters</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Confirm Password *</label>
+                            {{ form.password2 }}
+                        </div>
+                    </div>
+                    
+                    <h5 class="mb-3 mt-4">Personal Information</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date of Birth *</label>
+                            {{ form.date_of_birth }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Matric Number (Optional)</label>
+                            {{ form.matric_number }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">City *</label>
+                            {{ form.city }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">State *</label>
+                            {{ form.state }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Country *</label>
+                            {{ form.country }}
+                        </div>
+                    </div>
+                    
+                    <h5 class="mb-3 mt-4">Learning Details</h5>
+                    <div class="mb-3">
+                        <label class="form-label">Reason for Learning *</label>
+                        {{ form.reason_for_learning }}
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Current Education Level</label>
+                            {{ form.current_education_level }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Institution</label>
+                            {{ form.institution }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Learning Goals</label>
+                        {{ form.learning_goals }}
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100 mt-3">
+                        <i class="fas fa-user-plus"></i> Register
+                    </button>
+                </form>
+                
+                <div class="text-center mt-3">
+                    <p>Already have an account? <a href="{% url 'accounts:login' %}">Login here</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Client-side validation
+document.getElementById('learnerRegisterForm').addEventListener('submit', function(e) {
+    const email = document.getElementById('id_email');
+    const password1 = document.getElementById('id_password1');
+    const password2 = document.getElementById('id_password2');
+    
+    let isValid = true;
+    
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.value)) {
+        alert('Please enter a valid email address');
+        isValid = false;
+    }
+    
+    // Password validation
+    if (password1.value.length < 8) {
+        alert('Password must be at least 8 characters long');
+        isValid = false;
+    }
+    
+    if (password1.value !== password2.value) {
+        alert('Passwords do not match');
+        isValid = false;
+    }
+    
+    if (!isValid) e.preventDefault();
+});
+</script>
+{% endblock %}

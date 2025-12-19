@@ -1,0 +1,112 @@
+<!-- templates/courses/manage_course.html -->
+{% extends 'base.html' %}
+
+{% block title %}Manage {{ course.title }} - EduTech{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'accounts:tutor_dashboard' %}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'courses:manage_certification' certification.id %}">{{ certification.title|truncatewords:5 }}</a></li>
+                <li class="breadcrumb-item active">{{ course.title|truncatewords:5 }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2 class="mb-2">{{ course.title }}</h2>
+        <p class="text-muted">{{ course.description }}</p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        <div class="btn-group" role="group">
+            <a href="{% url 'courses:edit_course' course.id %}" class="btn btn-outline-primary">
+                <i class="fas fa-edit"></i> Edit
+            </a>
+            <a href="{% url 'courses:delete_course' course.id %}" class="btn btn-outline-danger">
+                <i class="fas fa-trash"></i> Delete
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="fas fa-list"></i> Modules ({{ modules.count }})</h4>
+                <a href="{% url 'courses:create_module' course.id %}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Add Module
+                </a>
+            </div>
+            <div class="card-body">
+                {% if modules %}
+                    <div class="list-group">
+                        {% for module in modules %}
+                        <div class="list-group-item">
+                            <div class="row align-items-center">
+                                <div class="col-md-1">
+                                    <span class="badge bg-primary" style="font-size: 1.1rem;">
+                                        {{ module.order|add:1 }}
+                                    </span>
+                                </div>
+                                <div class="col-md-6">
+                                    <h5 class="mb-1">
+                                        {{ module.title }}
+                                        {% if module.is_assessment %}
+                                            <span class="badge bg-warning"><i class="fas fa-clipboard-check"></i> Assessment</span>
+                                        {% endif %}
+                                    </h5>
+                                    <p class="mb-0">
+                                        <span class="badge bg-secondary">{{ module.get_module_type_display }}</span>
+                                        {% if module.is_assessment %}
+                                            <span class="badge bg-info">{{ module.questions.count }} questions</span>
+                                            <span class="badge bg-success">Pass: {{ module.pass_percentage }}%</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                                <div class="col-md-2 text-center">
+                                    <small class="text-muted">
+                                        {{ module.created_at|date:"M d, Y" }}
+                                    </small>
+                                </div>
+                                <div class="col-md-3 text-end">
+                                    {% if module.is_assessment %}
+                                        <a href="{% url 'courses:manage_module_questions' module.id %}" 
+                                           class="btn btn-sm btn-primary">
+                                            <i class="fas fa-question-circle"></i> Manage Questions
+                                        </a>
+                                    {% endif %}
+                                    <div class="btn-group btn-group-sm mt-2" role="group">
+                                        <a href="{% url 'courses:edit_module' module.id %}" 
+                                           class="btn btn-outline-secondary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="{% url 'courses:delete_module' module.id %}" 
+                                           class="btn btn-outline-danger">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-puzzle-piece fa-4x mb-3" style="color: var(--accent-secondary);"></i>
+                        <h5>No modules yet</h5>
+                        <p class="text-muted">Add modules to build your course content</p>
+                        <a href="{% url 'courses:create_module' course.id %}" class="btn btn-primary">
+                            <i class="fas fa-plus-circle"></i> Create First Module
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

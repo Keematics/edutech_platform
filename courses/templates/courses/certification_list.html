@@ -1,0 +1,106 @@
+<!-- templates/courses/certification_list.html -->
+{% extends 'base.html' %}
+
+{% block title %}Browse Certifications - EduTech{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2 class="mb-2">Professional Certifications</h2>
+        <p class="text-muted">Browse and enroll in industry-recognized certification programs</p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        <select class="form-select" id="difficultyFilter">
+            <option value="">All Levels</option>
+            <option value="beginner">Beginner</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option>
+        </select>
+    </div>
+</div>
+
+<div class="row" id="certificationList">
+    {% if certifications %}
+        {% for cert in certifications %}
+        <div class="col-md-6 col-lg-4 mb-4 certification-card" data-difficulty="{{ cert.difficulty_level }}">
+            <div class="card h-100">
+                {% if cert.thumbnail %}
+                    <img src="{{ cert.thumbnail.url }}" class="card-img-top" alt="{{ cert.title }}" style="height: 200px; object-fit: cover;">
+                {% else %}
+                    <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 200px;">
+                        <i class="fas fa-laptop-code fa-4x text-white"></i>
+                    </div>
+                {% endif %}
+                
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ cert.title }}</h5>
+                    <p class="card-text flex-grow-1">{{ cert.description|truncatewords:20 }}</p>
+                    
+                    <div class="mb-2">
+                        <span class="badge bg-{{ cert.difficulty_level|yesno:'primary,warning,danger' }}">
+                            {{ cert.difficulty_level|title }}
+                        </span>
+                        <span class="badge bg-secondary">
+                            <i class="fas fa-clock"></i> {{ cert.duration_weeks }} weeks
+                        </span>
+                        <span class="badge bg-info">
+                            <i class="fas fa-book"></i> {{ cert.total_courses }} courses
+                        </span>
+                    </div>
+                    
+                    <p class="text-muted small mb-2">
+                        <i class="fas fa-user"></i> By {{ cert.tutor.first_name }} {{ cert.tutor.last_name }}
+                    </p>
+                    
+                    <p class="text-muted small mb-3">
+                        <i class="fas fa-users"></i> {{ cert.enrolled_count }} students enrolled
+                    </p>
+                    
+                    {% if user.is_authenticated and user.user_type == 'learner' %}
+                        {% if cert.is_enrolled %}
+                            <a href="{% url 'courses:my_learning' cert.enrollments.first.id %}" 
+                               class="btn btn-success w-100">
+                                <i class="fas fa-play"></i> Continue Learning
+                            </a>
+                        {% else %}
+                            <a href="{% url 'courses:certification_detail' cert.id %}" 
+                               class="btn btn-primary w-100">
+                                <i class="fas fa-info-circle"></i> View Details
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <a href="{% url 'courses:certification_detail' cert.id %}" 
+                           class="btn btn-primary w-100">
+                            <i class="fas fa-info-circle"></i> View Details
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="fas fa-book-open fa-4x mb-3" style="color: var(--accent-secondary);"></i>
+                <h5>No certifications available yet</h5>
+                <p class="text-muted">Check back soon for new certification programs</p>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+document.getElementById('difficultyFilter').addEventListener('change', function() {
+    const selectedLevel = this.value;
+    const cards = document.querySelectorAll('.certification-card');
+    
+    cards.forEach(card => {
+        if (!selectedLevel || card.dataset.difficulty === selectedLevel) {
+            card.style.display = 'block';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+});
+</script>
+{% endblock %}

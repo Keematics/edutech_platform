@@ -1,0 +1,259 @@
+<!-- templates/courses/view_assessment.html -->
+{% extends 'base.html' %}
+
+{% block title %}{{ module.title }} - Assessment{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'accounts:learner_dashboard' %}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'courses:my_learning' enrollment.id %}">Learning</a></li>
+                <li class="breadcrumb-item active">Assessment</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-9">
+        <div class="card">
+            <div class="card-header bg-warning">
+                <h3 class="mb-0"><i class="fas fa-clipboard-check"></i> {{ module.title }}</h3>
+            </div>
+            <div class="card-body">
+                <!-- Assessment Info -->
+                <div class="alert alert-info mb-4">
+                    <h5><i class="fas fa-info-circle"></i> Assessment Information</h5>
+                    <ul class="mb-0">
+                        <li><strong>Total Questions:</strong> {{ questions.count }}</li>
+                        <li><strong>Pass Mark:</strong> {{ module.pass_percentage }}%</li>
+                        <li><strong>Attempts Remaining:</strong> {{ attempts_left }}</li>
+                        <li><strong>Time Limit:</strong> None (take your time)</li>
+                    </ul>
+                </div>
+                
+                {% if module_progress.is_completed %}
+                    <!-- Assessment Completed -->
+                    <div class="alert alert-success">
+                        <h4><i class="fas fa-check-circle"></i> Assessment Passed!</h4>
+                        <p class="mb-0">You have successfully completed this assessment.</p>
+                    </div>
+                    
+                    <h5>Your Previous Attempts:</h5>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Attempt</th>
+                                    <th>Score</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for attempt in attempts %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ attempt.score|floatformat:1 }}%</td>
+                                    <td>
+                                        {% if attempt.passed %}
+                                            <span class="badge bg-success">Passed</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Failed</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ attempt.attempted_at|date:"M d, Y H:i" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <a href="{% url 'courses:my_learning' enrollment.id %}" class="btn btn-primary">
+                        <i class="fas fa-arrow-left"></i> Back to Course
+                    </a>
+                    
+                {% elif not can_attempt %}
+                    <!-- Attempts Exhausted -->
+                    <div class="alert alert-danger">
+                        <h4><i class="fas fa-exclamation-triangle"></i> No Attempts Remaining</h4>
+                        <p>You have used all {{ module.max_attempts }} attempts for this assessment.</p>
+                        <p class="mb-0">
+                            <strong>Next available attempt:</strong> {{ next_attempt_time|date:"F d, Y H:i" }}
+                        </p>
+                    </div>
+                    
+                    <h5>Your Previous Attempts:</h5>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Attempt</th>
+                                    <th>Score</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for attempt in attempts %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ attempt.score|floatformat:1 }}%</td>
+                                    <td>
+                                        {% if attempt.passed %}
+                                            <span class="badge bg-success">Passed</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Failed</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ attempt.attempted_at|date:"M d, Y H:i" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                {% else %}
+                    <!-- Take Assessment -->
+                    {% if attempts %}
+                    <div class="alert alert-warning mb-4">
+                        <h5><i class="fas fa-history"></i> Previous Attempts</h5>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Attempt</th>
+                                        <th>Score</th>
+                                        <th>Status</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for attempt in attempts %}
+                                    <tr>
+                                        <td>{{ forloop.counter }}</td>
+                                        <td>{{ attempt.score|floatformat:1 }}%</td>
+                                        <td>
+                                            {% if attempt.passed %}
+                                                <span class="badge bg-success">Passed</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">Failed</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ attempt.attempted_at|date:"M d, H:i" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <form method="post" action="{% url 'courses:submit_assessment' enrollment.id module.id %}" id="assessmentForm">
+                        {% csrf_token %}
+                        
+                        {% for question in questions %}
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5 class="mb-0">Question {{ forloop.counter }}</h5>
+                            </div>
+                            <div class="card-body">
+                                <p class="lead">{{ question.question_text }}</p>
+                                
+                                <div class="ms-3">
+                                    {% for choice in question.choices.all %}
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="radio" 
+                                               name="question_{{ question.id }}" 
+                                               value="{{ choice.id }}"
+                                               id="choice_{{ choice.id }}"
+                                               required>
+                                        <label class="form-check-label" for="choice_{{ choice.id }}">
+                                            {{ choice.choice_text }}
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i> 
+                            <strong>Warning:</strong> Once you submit, you cannot change your answers. 
+                            Make sure to review all your responses before submitting.
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'courses:my_learning' enrollment.id %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-success btn-lg" id="submitBtn">
+                                <i class="fas fa-paper-plane"></i> Submit Assessment
+                            </button>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header bg-warning">
+                <h6 class="mb-0"><i class="fas fa-chart-bar"></i> Assessment Stats</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>Total Questions:</strong><br>{{ questions.count }}</p>
+                <p><strong>Pass Mark:</strong><br>{{ module.pass_percentage }}%</p>
+                <p><strong>Max Attempts:</strong><br>{{ module.max_attempts }}</p>
+                <p><strong>Attempts Left:</strong><br>
+                    <span class="badge bg-{% if attempts_left > 0 %}success{% else %}danger{% endif %}">
+                        {{ attempts_left }}
+                    </span>
+                </p>
+                {% if module_progress.is_completed %}
+                    <p><strong>Status:</strong><br>
+                        <span class="badge bg-success">Completed</span>
+                    </p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-lightbulb"></i> Tips</h6>
+            </div>
+            <div class="card-body">
+                <ul class="small mb-0">
+                    <li>Read each question carefully</li>
+                    <li>Review all options before answering</li>
+                    <li>Double-check your answers before submitting</li>
+                    <li>Take your time - there's no time limit</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('assessmentForm')?.addEventListener('submit', function(e) {
+    const totalQuestions = '{{ questions.count }}';
+    const answeredCount = document.querySelectorAll('input[type="radio"]:checked').length;
+    
+    if (answeredCount < totalQuestions) {
+        e.preventDefault();
+        alert(`Please answer all questions. You have answered ${answeredCount} out of ${totalQuestions} questions.`);
+        return false;
+    }
+    
+    const confirmed = confirm('Are you sure you want to submit? You cannot change your answers after submission.');
+    if (!confirmed) {
+        e.preventDefault();
+    }
+});
+</script>
+{% endblock %}

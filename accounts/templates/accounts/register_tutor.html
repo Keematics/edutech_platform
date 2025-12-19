@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block title %}Register as Tutor - EduTech{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="card shadow">
+            <div class="card-header text-center">
+                <h3><i class="fas fa-chalkboard-teacher"></i> Register as Tutor</h3>
+                <p class="mb-0"><small>Your account will be reviewed by admin before approval</small></p>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" id="tutorRegisterForm">
+                    {% csrf_token %}
+                    
+                    <h5 class="mb-3">Account Information</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Username *</label>
+                            {{ form.username }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email *</label>
+                            {{ form.email }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">First Name *</label>
+                            {{ form.first_name }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Last Name *</label>
+                            {{ form.last_name }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Password *</label>
+                            {{ form.password1 }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Confirm Password *</label>
+                            {{ form.password2 }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Phone Number *</label>
+                        {{ form.phone_number }}
+                    </div>
+                    
+                    <h5 class="mb-3 mt-4">Location</h5>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">City *</label>
+                            {{ form.city }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">State *</label>
+                            {{ form.state }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Country *</label>
+                            {{ form.country }}
+                        </div>
+                    </div>
+                    
+                    <h5 class="mb-3 mt-4">Professional Information</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Employment Status *</label>
+                            {{ form.employment_status }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Years of Experience *</label>
+                            {{ form.years_of_experience }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Current Company</label>
+                            {{ form.current_company }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Previous Company</label>
+                            {{ form.previous_company }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Highest Education *</label>
+                            {{ form.highest_education }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Specialization *</label>
+                            {{ form.specialization }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Certifications</label>
+                        {{ form.certifications }}
+                        <small class="form-text text-muted">List your professional certifications</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">LinkedIn Profile URL</label>
+                        {{ form.linkedin_url }}
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100 mt-3">
+                        <i class="fas fa-user-tie"></i> Submit Application
+                    </button>
+                </form>
+                
+                <div class="text-center mt-3">
+                    <p>Already have an account? <a href="{% url 'accounts:login' %}">Login here</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

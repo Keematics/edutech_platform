@@ -1,0 +1,188 @@
+<!-- templates/courses/certification_detail.html -->
+{% extends 'base.html' %}
+
+{% block title %}{{ certification.title }} - EduTech{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'courses:certification_list' %}">Certifications</a></li>
+                <li class="breadcrumb-item active">{{ certification.title|truncatewords:5 }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<!-- Header Section -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="mb-3">{{ certification.title }}</h1>
+        
+        <div class="mb-3">
+            <span class="badge bg-{{ certification.difficulty_level|yesno:'primary,warning,danger' }}">
+                {{ certification.difficulty_level|title }}
+            </span>
+            <span class="badge bg-secondary">
+                <i class="fas fa-clock"></i> {{ certification.duration_weeks }} weeks
+            </span>
+            <span class="badge bg-info">
+                <i class="fas fa-book"></i> {{ courses.count }} courses
+            </span>
+            <span class="badge bg-success">
+                <i class="fas fa-users"></i> {{ certification.enrollments.count }} enrolled
+            </span>
+        </div>
+        
+        <p class="lead">{{ certification.description }}</p>
+        
+        <div class="mb-3">
+            <p class="mb-1">
+                <i class="fas fa-chalkboard-teacher"></i> 
+                <strong>Instructor:</strong> 
+                {{ certification.tutor.first_name }} {{ certification.tutor.last_name }}
+            </p>
+            {% if certification.tutor.tutor_profile %}
+                <p class="text-muted small">
+                    {{ certification.tutor.tutor_profile.specialization }} • 
+                    {{ certification.tutor.tutor_profile.years_of_experience }} years experience
+                </p>
+            {% endif %}
+        </div>
+        
+        {% if user.is_authenticated and user.user_type == 'learner' %}
+            {% if is_enrolled %}
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle"></i> You are enrolled in this certification
+                    <div class="progress mt-2" style="height: 25px;">
+                        <div class="progress-bar" role="progressbar" style="width: '{{ progress }}%;'" 
+                             aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100">
+                            {{ progress }}% Complete
+                        </div>
+                    </div>
+                </div>
+                <a href="{% url 'courses:my_learning' enrollment.id %}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-play"></i> Continue Learning
+                </a>
+            {% else %}
+                <form method="post" action="{% url 'courses:enroll_certification' certification.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success btn-lg">
+                        <i class="fas fa-user-plus"></i> Enroll Now - FREE
+                    </button>
+                </form>
+            {% endif %}
+        {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> 
+                <a href="{% url 'accounts:register_learner' %}">Register as a learner</a> to enroll in this certification
+            </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-4">
+        {% if certification.thumbnail %}
+            <img src="{{ certification.thumbnail.url }}" alt="{{ certification.title }}" 
+                 class="img-fluid rounded shadow">
+        {% else %}
+            <div class="bg-secondary rounded d-flex align-items-center justify-content-center" 
+                 style="height: 300px;">
+                <i class="fas fa-certificate fa-5x text-white"></i>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Course Curriculum -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="fas fa-list"></i> Course Curriculum</h4>
+            </div>
+            <div class="card-body">
+                {% if courses %}
+                    <div class="accordion" id="courseAccordion">
+                        {% for course in courses %}
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="heading{{ course.id }}">
+                                <button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" 
+                                        type="button" data-bs-toggle="collapse" 
+                                        data-bs-target="#collapse{{ course.id }}">
+                                    <strong>Course {{ course.order|add:1 }}: {{ course.title }}</strong>
+                                    <span class="ms-2 badge bg-info">{{ course.modules.count }} modules</span>
+                                </button>
+                            </h2>
+                            <div id="collapse{{ course.id }}" 
+                                 class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" 
+                                 data-bs-parent="#courseAccordion">
+                                <div class="accordion-body">
+                                    <p class="text-muted">{{ course.description }}</p>
+                                    
+                                    <h6>Modules:</h6>
+                                    <ul class="list-group">
+                                        {% for module in course.modules.all %}
+                                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                                            <span>
+                                                {% if module.module_type == 'video' %}
+                                                    <i class="fas fa-video text-primary"></i>
+                                                {% elif module.module_type == 'text' %}
+                                                    <i class="fas fa-file-alt text-secondary"></i>
+                                                {% elif module.module_type == 'image' %}
+                                                    <i class="fas fa-image text-info"></i>
+                                                {% elif module.module_type == 'assessment' %}
+                                                    <i class="fas fa-clipboard-check text-warning"></i>
+                                                {% else %}
+                                                    <i class="fas fa-puzzle-piece text-success"></i>
+                                                {% endif %}
+                                                {{ module.title }}
+                                            </span>
+                                            {% if module.is_assessment %}
+                                                <span class="badge bg-warning">Quiz</span>
+                                            {% endif %}
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted">Course content is being prepared.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- What You'll Learn -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="fas fa-graduation-cap"></i> What You'll Learn</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <ul>
+                            <li>Comprehensive understanding of computer networking fundamentals</li>
+                            <li>Practical hardware maintenance and troubleshooting skills</li>
+                            <li>Industry best practices and standards</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <ul>
+                            <li>Hands-on experience through practical examples</li>
+                            <li>Assessment and certification upon completion</li>
+                            <li>Career-ready skills for IT professionals</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

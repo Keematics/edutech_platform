@@ -220,9 +220,9 @@ ChoiceFormSet = inlineformset_factory(
     Question,
     Choice,
     form=ChoiceForm,
-    extra=4,
-    max_num=6,
-    can_delete=True,
+    extra=4,  # Show 4 empty forms by default
+    max_num=10,  # Allow up to 10 choices
+    can_delete=True,  # Enable delete checkbox
     validate_min=True,
-    min_num=2
+    min_num=2  # Require at least 2 choices
 )

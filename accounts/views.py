@@ -185,42 +185,51 @@ def tutor_dashboard(request):
 
 @login_required
 def profile_view(request):
-    """View and edit user profile"""
     user = request.user
-    
+
     if request.method == 'POST':
-        user_form = UserProfileForm(request.POST, request.FILES, instance=user)
-        
-        # Get the appropriate profile form based on user type
-        if user.user_type == 'learner':
-            profile_form = LearnerProfileForm(
-                request.POST, 
-                instance=user.learner_profile
+        form_type = request.POST.get('form_type')
+
+        if form_type == 'user_form':
+            user_form = UserProfileForm(request.POST, request.FILES, instance=user)
+
+            if user_form.is_valid():
+                user_form.save()
+                messages.success(request, 'Personal information updated successfully!')
+                return redirect('accounts:profile')
+
+            profile_form = (
+                LearnerProfileForm(instance=user.learner_profile)
+                if user.user_type == 'learner'
+                else TutorProfileForm(instance=user.tutor_profile)
             )
-        else:
-            profile_form = TutorProfileForm(
-                request.POST, 
-                instance=user.tutor_profile
+
+        elif form_type == 'profile_form':
+            user_form = UserProfileForm(instance=user)
+
+            profile_form = (
+                LearnerProfileForm(request.POST, instance=user.learner_profile)
+                if user.user_type == 'learner'
+                else TutorProfileForm(request.POST, instance=user.tutor_profile)
             )
-        
-        if user_form.is_valid() and profile_form.is_valid():
-            user_form.save()
-            profile_form.save()
-            messages.success(request, 'Profile updated successfully!')
-            return redirect('accounts:profile')
+
+            if profile_form.is_valid():
+                profile_form.save()
+                messages.success(request, 'Profile information updated successfully!')
+                return redirect('accounts:profile')
+
         else:
-            messages.error(request, 'Please correct the errors below.')
+            messages.error(request, 'Invalid form submission.')
+
     else:
         user_form = UserProfileForm(instance=user)
-        
-        if user.user_type == 'learner':
-            profile_form = LearnerProfileForm(instance=user.learner_profile)
-        else:
-            profile_form = TutorProfileForm(instance=user.tutor_profile)
-    
-    context = {
+        profile_form = (
+            LearnerProfileForm(instance=user.learner_profile)
+            if user.user_type == 'learner'
+            else TutorProfileForm(instance=user.tutor_profile)
+        )
+
+    return render(request, 'accounts/profile.html', {
         'user_form': user_form,
-        'profile_form': profile_form,
-    }
-    
-    return render(request, 'accounts/profile.html', context)
+        'profile_form': profile_form
+    })

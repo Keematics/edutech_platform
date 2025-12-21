@@ -1,0 +1,139 @@
+<!-- templates/courses/create_question.html -->
+{% extends 'base.html' %}
+
+{% block title %}Create Question{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-10 offset-md-1">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'accounts:tutor_dashboard' %}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'courses:manage_module_questions' module.id %}">Questions</a></li>
+                <li class="breadcrumb-item active">Create Question</li>
+            </ol>
+        </nav>
+        
+        <div class="card">
+            <div class="card-header">
+                <h3 class="mb-0"><i class="fas fa-plus-circle"></i> Create New Question</h3>
+                <p class="mb-0"><small class="text-muted">Module: {{ module.title }}</small></p>
+            </div>
+            <div class="card-body">
+                <form method="post" id="questionForm">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <label for="{{ form.question_text.id_for_label }}" class="form-label">
+                            Question Text *
+                        </label>
+                        {{ form.question_text }}
+                        {% if form.question_text.errors %}
+                            <div class="text-danger">{{ form.question_text.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="{{ form.order.id_for_label }}" class="form-label">
+                            Question Order
+                        </label>
+                        {{ form.order }}
+                        <small class="form-text text-muted">Order in which question appears</small>
+                    </div>
+                    
+                    <hr>
+                    
+                    <h5 class="mb-3">Answer Choices</h5>
+                    <p class="text-muted">Add 2-6 choices. Mark one as correct.</p>
+                    
+                    {{ formset.management_form }}
+                    
+                    <div id="choice-formset">
+                        {% for choice_form in formset %}
+                        <div class="card mb-3 choice-form">
+                            <div class="card-body">
+                                <div class="row align-items-center">
+                                    <div class="col-md-1">
+                                        <strong>{{ forloop.counter }}.</strong>
+                                    </div>
+                                    <div class="col-md-7">
+                                        <label class="form-label">Choice Text *</label>
+                                        {{ choice_form.choice_text }}
+                                        {{ choice_form.id }}
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-check">
+                                            {{ choice_form.is_correct }}
+                                            <label class="form-check-label">
+                                                Correct Answer
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        {% if not forloop.first or not forloop.last %}
+                                        <div class="form-check">
+                                            {{ choice_form.DELETE }}
+                                            <label class="form-check-label">
+                                                Delete
+                                            </label>
+                                        </div>
+                                        {% endif %}
+                                        {{ choice_form.order }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        <strong>Important:</strong> Make sure to mark exactly ONE choice as the correct answer.
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'courses:manage_module_questions' module.id %}" 
+                           class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Save Question
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('questionForm').addEventListener('submit', function(e) {
+    const questionText = document.querySelector('textarea[name="question_text"]');
+    
+    if (questionText.value.trim().length < 10) {
+        e.preventDefault();
+        alert('Question text must be at least 10 characters long');
+        return;
+    }
+    
+    // Check at least one correct answer is marked
+    const correctChecks = document.querySelectorAll('input[name$="-is_correct"]:checked');
+    if (correctChecks.length === 0) {
+        e.preventDefault();
+        alert('Please mark at least one choice as the correct answer');
+        return;
+    }
+    
+    // Check at least 2 choices are filled
+    let filledChoices = 0;
+    document.querySelectorAll('input[name$="-choice_text"]').forEach(input => {
+        if (input.value.trim().length > 0) filledChoices++;
+    });
+    
+    if (filledChoices < 2) {
+        e.preventDefault();
+        alert('Please provide at least 2 answer choices');
+    }
+});
+</script>
+{% endblock %}

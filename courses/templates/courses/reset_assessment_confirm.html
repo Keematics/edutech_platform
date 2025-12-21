@@ -1,0 +1,132 @@
+<!-- CREATE: templates/courses/reset_assessment_confirm.html -->
+{% extends 'base.html' %}
+
+{% block title %}Reset Assessment - {{ module.title }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'accounts:tutor_dashboard' %}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'courses:manage_module_questions' module.id %}">Questions</a></li>
+                <li class="breadcrumb-item active">Reset Assessment</li>
+            </ol>
+        </nav>
+        
+        <div class="card border-warning">
+            <div class="card-header bg-warning">
+                <h4 class="mb-0"><i class="fas fa-redo"></i> Reset Assessment</h4>
+            </div>
+            <div class="card-body">
+                <h5>{{ module.title }}</h5>
+                
+                <div class="alert alert-warning">
+                    <h6><i class="fas fa-exclamation-triangle"></i> What does this do?</h6>
+                    <p>This will reset the assessment completion status for all learners who have already completed it.</p>
+                    <ul>
+                        <li>✅ Learners can retake the assessment with updated questions</li>
+                        <li>✅ Previous attempt history is preserved</li>
+                        <li>❌ Course completion status will be reset</li>
+                        <li>❌ Certificates (if issued) remain valid but course shows incomplete</li>
+                    </ul>
+                </div>
+                
+                {% if completed_count > 0 %}
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <h6>Impact:</h6>
+                            <p class="mb-2">
+                                <i class="fas fa-users"></i> 
+                                <strong>{{ completed_count }}</strong> learner(s) will be affected
+                            </p>
+                            <p class="mb-0 text-muted small">
+                                These learners have already completed this assessment. 
+                                After reset, they will need to retake it with the current questions.
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <h6><i class="fas fa-lightbulb"></i> When to use this:</h6>
+                        <ul class="mb-0">
+                            <li>You've added new questions to the assessment</li>
+                            <li>You've corrected errors in existing questions</li>
+                            <li>You've changed the difficulty or content significantly</li>
+                            <li>You want all learners to have the same assessment experience</li>
+                        </ul>
+                    </div>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'courses:manage_module_questions' module.id %}" 
+                               class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-redo"></i> Reset Assessment for {{ completed_count }} Learner(s)
+                            </button>
+                        </div>
+                    </form>
+                {% else %}
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle"></i> 
+                        No learners have completed this assessment yet. No reset needed!
+                    </div>
+                    
+                    <a href="{% url 'courses:manage_module_questions' module.id %}" 
+                       class="btn btn-primary">
+                        <i class="fas fa-arrow-left"></i> Back to Questions
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+<!-- UPDATE: templates/courses/manage_questions.html -->
+<!-- Add this button after the "Add Question" button -->
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2 class="mb-2">{{ module.title }}</h2>
+        <p class="text-muted">
+            <span class="badge bg-warning">Assessment Module</span>
+            <span class="badge bg-info">Pass Mark: {{ module.pass_percentage }}%</span>
+            <span class="badge bg-secondary">Max Attempts: {{ module.max_attempts }}</span>
+        </p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        <a href="{% url 'courses:create_question' module.id %}" 
+           class="btn btn-primary mb-2">
+            <i class="fas fa-plus"></i> Add Question
+        </a>
+        
+        <!-- ADD THIS BUTTON -->
+        <a href="{% url 'courses:reset_assessment_for_all' module.id %}" 
+           class="btn btn-warning mb-2">
+            <i class="fas fa-redo"></i> Reset Assessment
+        </a>
+    </div>
+</div>
+
+<!-- ADD: Info box about completed assessments -->
+{% if questions %}
+<div class="row mb-3">
+    <div class="col-12">
+        {% if completed_count > 0 %}
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i> 
+            <strong>{{ completed_count }}</strong> learner(s) have completed this assessment. 
+            If you add or modify questions, consider 
+            <a href="{% url 'courses:reset_assessment_for_all' module.id %}" class="alert-link">
+                resetting the assessment
+            </a> 
+            so all learners take the same version.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}

@@ -3,8 +3,8 @@ User models for accounts app
 """
 from django.db import models
 from django.contrib.auth.models import AbstractUser
-from cloudinary.models import CloudinaryField
 from django.core.validators import RegexValidator
+from cloudinary.models import CloudinaryField
 
 class User(AbstractUser):
     USER_TYPE_CHOICES = (
@@ -51,6 +51,10 @@ class LearnerProfile(models.Model):
     preferred_learning_time = models.CharField(max_length=50, blank=True)
     learning_goals = models.TextField(blank=True)
     
+    # ADD THIS FIELD - Signature for certificate
+    signature = CloudinaryField('signatures', null=True, blank=True,
+                               help_text="Upload your signature (transparent PNG preferred)")
+    
     def __str__(self):
         return f"Learner: {self.user.username}"
 
@@ -85,6 +89,9 @@ class TutorProfile(models.Model):
     is_approved = models.BooleanField(default=False)
     approval_date = models.DateTimeField(blank=True, null=True)
     rejection_reason = models.TextField(blank=True)
+    
+    signature = CloudinaryField('signatures', null=True, blank=True,
+                               help_text="Upload your signature (transparent PNG preferred)")
     
     def __str__(self):
         return f"Tutor: {self.user.username} - {'Approved' if self.is_approved else 'Pending'}"

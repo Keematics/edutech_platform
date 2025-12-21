@@ -26,6 +26,7 @@ urlpatterns = [
     # Tutor - Module Management
     path('tutor/courses/<uuid:course_pk>/modules/create/', views.create_module, name='create_module'),
     path('tutor/modules/<uuid:pk>/edit/', views.edit_module, name='edit_module'),
+    path('tutor/modules/<uuid:module_pk>/reset-assessment/', views.reset_assessment_for_all, name='reset_assessment_for_all'),
     path('tutor/modules/<uuid:pk>/delete/', views.delete_module, name='delete_module'),
     
     # Tutor - Question Management
@@ -40,7 +41,7 @@ urlpatterns = [
     
     # Learner - Module Learning
     path('my-learning/<uuid:enrollment_id>/modules/<uuid:module_pk>/', views.view_module, name='view_module'),
-    path('my-learning/<uuid:enrollment_id>/modules/<uuid:module_pk>/toggle-completion/', views.toggle_module_completion, name='toggle_module_completion'),
+    path('my-learning/<uuid:enrollment_id>/modules/<uuid:module_pk>/mark-module/', views.mark_module_completed, name='mark_module_completed'),
     path('my-learning/<uuid:enrollment_id>/modules/<uuid:module_pk>/submit-assessment/', views.submit_assessment, name='submit_assessment'),
     
     # Learner - Achievements

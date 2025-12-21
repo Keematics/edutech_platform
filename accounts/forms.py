@@ -242,13 +242,20 @@ class LearnerProfileForm(forms.ModelForm):
     class Meta:
         model = LearnerProfile
         fields = ['reason_for_learning', 'current_education_level', 'institution', 
-                  'preferred_learning_time', 'learning_goals']
+                  'preferred_learning_time', 'learning_goals', 'signature']
         widgets = {
             'reason_for_learning': forms.Select(attrs={'class': 'form-control'}),
             'current_education_level': forms.TextInput(attrs={'class': 'form-control'}),
             'institution': forms.TextInput(attrs={'class': 'form-control'}),
             'preferred_learning_time': forms.TextInput(attrs={'class': 'form-control'}),
             'learning_goals': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
+            'signature': forms.FileInput(attrs={
+                'class': 'form-control',
+                'accept': 'image/png,image/jpeg,image/jpg'
+            }),
+        }
+        help_texts = {
+            'signature': 'Upload a transparent PNG of your signature for certificates (optional)'
         }
 
 
@@ -268,4 +275,11 @@ class TutorProfileForm(forms.ModelForm):
             'certifications': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
             'linkedin_url': forms.URLInput(attrs={'class': 'form-control'}),
             'portfolio_url': forms.URLInput(attrs={'class': 'form-control'}),
+            'signature': forms.FileInput(attrs={
+                    'class': 'form-control',
+                    'accept': 'image/png,image/jpeg,image/jpg'
+                }),
+            }
+        help_texts = {
+            'signature': 'Upload a transparent PNG of your signature for certificates (optional)'
         }

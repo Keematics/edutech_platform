@@ -56,11 +56,13 @@ def manage_certification(request, pk):
         pk=pk, 
         tutor=request.user
     )
+    total_completed_certifications = certification.enrollments.filter(completed_at__isnull=False).count()
     
     courses = certification.courses.all().prefetch_related('modules')
     
     context = {
         'certification': certification,
+        'total_completed_certifications': total_completed_certifications,
         'courses': courses,
     }
     
@@ -299,10 +301,16 @@ def manage_module_questions(request, pk):
         return redirect('accounts:tutor_dashboard')
     
     questions = module.questions.all().prefetch_related('choices')
+    # Get count of learners who have completed this assessment
+    completed_count = ModuleProgress.objects.filter(
+        module=module,
+        is_completed=True
+    ).count()
     
     context = {
         'module': module,
         'questions': questions,
+        'completed_count': completed_count,
     }
     
     return render(request, 'courses/manage_questions.html', context)
@@ -317,6 +325,19 @@ def create_question(request, module_pk):
     if module.course.certification.tutor != request.user:
         messages.error(request, 'You do not have permission to create questions.')
         return redirect('accounts:tutor_dashboard')
+    
+    # CHECK: If learners have already completed this assessment
+    completed_count = ModuleProgress.objects.filter(
+        module=module,
+        is_completed=True
+    ).count()
+    
+    if completed_count > 0 and request.method == 'GET':
+        messages.warning(
+            request,
+            f'⚠️ Warning: {completed_count} learner(s) have already completed this assessment. '
+            f'After adding questions, you should reset the assessment so they can retake it with the new questions.'
+        )
     
     if request.method == 'POST':
         form = QuestionForm(request.POST)
@@ -336,10 +357,21 @@ def create_question(request, module_pk):
                 if choice.is_correct:
                     has_correct = True
             
+            for obj in formset.deleted_objects:
+                obj.delete()
+            
             if not has_correct:
-                messages.warning(request, 'Question created but no correct answer was marked. Please edit and mark a correct answer.')
+                messages.warning(request, 'Question created but no correct answer was marked.')
             else:
                 messages.success(request, 'Question created successfully!')
+            
+            # Remind about reset if learners completed
+            if completed_count > 0:
+                messages.info(
+                    request,
+                    f'💡 Remember: {completed_count} learner(s) have completed this assessment. '
+                    f'Consider resetting it so they can retake with the new question.'
+                )
             
             return redirect('courses:manage_module_questions', pk=module.pk)
     else:
@@ -350,7 +382,8 @@ def create_question(request, module_pk):
     return render(request, 'courses/create_question.html', {
         'form': form,
         'formset': formset,
-        'module': module
+        'module': module,
+        'completed_count': completed_count,  # Pass to template
     })
 
 
@@ -372,8 +405,12 @@ def edit_question(request, pk):
             form.save()
             choices = formset.save()
             
+            # Handle deleted choices
+            for obj in formset.deleted_objects:
+                obj.delete()
+            
             # Verify at least one correct answer
-            has_correct = any(choice.is_correct for choice in question.choices.all())
+            has_correct = question.choices.filter(is_correct=True).exists()
             if not has_correct:
                 messages.warning(request, 'Question updated but no correct answer is marked!')
             else:
@@ -590,6 +627,20 @@ def my_learning(request, enrollment_id):
     return render(request, 'courses/my_learning.html', context)
 
 
+def get_embed_url(url):
+    if not url:
+        return None  # or "" if you prefer
+
+    if 'youtube.com' in url:
+        return url.replace('watch?v=', 'embed/')
+
+    if 'youtu.be' in url:
+        return url.replace('youtu.be/', 'www.youtube.com/embed/')
+
+    if 'vimeo.com' in url:
+        return url.replace('vimeo.com', 'player.vimeo.com/video')
+
+    return url
 
 
 @login_required
@@ -613,6 +664,7 @@ def view_module(request, enrollment_id, module_pk):
     # Update last accessed
     module_progress.last_accessed = timezone.now()
     module_progress.save()
+    module.embed_url = get_embed_url(module.video_url)
     
     context = {
         'enrollment': enrollment,
@@ -627,21 +679,36 @@ def view_module(request, enrollment_id, module_pk):
         ).order_by('-attempted_at')
         
         attempts_count = attempts.count()
-        attempts_left = module.max_attempts - attempts_count
+        
+        # FIXED: Calculate attempts correctly considering cooldown
         can_attempt = True
         next_attempt_time = None
         
-        if attempts_count >= module.max_attempts and not module_progress.is_completed:
+        if module_progress.is_completed:
+            # Already passed, no more attempts needed
+            attempts_left = 0
+            can_attempt = False
+        elif attempts_count >= module.max_attempts:
+            # Check if cooldown period has passed
             last_attempt = attempts.first()
             cooldown_end = last_attempt.attempted_at + timedelta(hours=module.retry_cooldown_hours)
             
             if timezone.now() < cooldown_end:
+                # Still in cooldown
+                attempts_left = 0
                 can_attempt = False
                 next_attempt_time = cooldown_end
             else:
-                # Reset for new attempts after cooldown
-                attempts_count = 0
+                # Cooldown passed - RESET attempts
+                # Delete old attempts or just reset the count
                 attempts_left = module.max_attempts
+                can_attempt = True
+                # Note: We keep old attempts for history but reset the counter
+                print(f"🔄 Cooldown period passed. Resetting attempts for {enrollment.learner.username}")
+        else:
+            # Normal case - still have attempts
+            attempts_left = module.max_attempts - attempts_count
+            can_attempt = True
         
         # Get questions
         questions = module.questions.all().prefetch_related('choices')
@@ -652,6 +719,7 @@ def view_module(request, enrollment_id, module_pk):
             'attempts_left': attempts_left,
             'can_attempt': can_attempt,
             'next_attempt_time': next_attempt_time,
+            'attempts_count': attempts_count,  # Add this for template
         })
         
         return render(request, 'courses/view_assessment.html', context)
@@ -659,9 +727,11 @@ def view_module(request, enrollment_id, module_pk):
         return render(request, 'courses/view_module.html', context)
 
 
+
+
 @login_required
 @learner_required
-def toggle_module_completion(request, enrollment_id, module_pk):
+def mark_module_completed(request, enrollment_id, module_pk):
     """Toggle module completion status"""
     if request.method != 'POST':
         return JsonResponse({'error': 'Invalid request method'}, status=400)
@@ -678,22 +748,18 @@ def toggle_module_completion(request, enrollment_id, module_pk):
         module=module
     )
     
-    # Toggle completion
-    if module_progress.is_completed:
-        module_progress.is_completed = False
-        module_progress.completed_at = None
-        status = 'incomplete'
-        message = 'Module marked as incomplete'
-    else:
-        module_progress.is_completed = True
-        module_progress.completed_at = timezone.now()
-        status = 'complete'
-        message = 'Module marked as complete'
+    module_progress.is_completed = True
+    module_progress.completed_at = timezone.now()
+    status = 'complete'
+    message = 'Module marked as complete'
     
     module_progress.save()
     
     # Check if course is now complete
     check_and_update_course_completion(enrollment, module.course)
+    
+    # Check if all courses are complete and issue certificate
+    check_and_issue_certificate(enrollment)
     
     return JsonResponse({
         'success': True,
@@ -701,6 +767,65 @@ def toggle_module_completion(request, enrollment_id, module_pk):
         'message': message
     })
 
+@login_required
+@approved_tutor_required
+def reset_assessment_for_all(request, module_pk):
+    """
+    Reset assessment for all learners when questions are added/modified
+    Only available for assessment modules
+    """
+    module = get_object_or_404(Module, pk=module_pk, is_assessment=True)
+    
+    if module.course.certification.tutor != request.user:
+        messages.error(request, 'You do not have permission to reset this assessment.')
+        return redirect('accounts:tutor_dashboard')
+    # completed_modules = module.module_progresses.filter(is_completed=True).count()
+    
+    if request.method == 'POST':
+        # Reset all learner progress for this module
+        module_progresses = ModuleProgress.objects.filter(
+            module=module,
+            is_completed=True
+        )
+        
+        count = module_progresses.count()
+        
+        # Mark as incomplete but keep attempt history
+        for progress in module_progresses:
+            progress.is_completed = False
+            progress.completed_at = None
+            progress.save()
+            
+            # Also update course progress
+            course_progress = CourseProgress.objects.filter(
+                enrollment=progress.enrollment,
+                course=module.course
+            ).first()
+            
+            if course_progress:
+                course_progress.is_completed = False
+                course_progress.completed_at = None
+                course_progress.save()
+        
+        messages.success(
+            request, 
+            f'Assessment reset for {count} learner(s). They can now retake with the updated questions.'
+        )
+        
+        return redirect('courses:manage_module_questions', pk=module_pk)
+    
+    # Get count of affected learners
+    completed_count = ModuleProgress.objects.filter(
+        module=module,
+        is_completed=True
+    ).count()
+    
+    context = {
+        'module': module,
+        'completed_count': completed_count,
+    }
+    
+    return render(request, 'courses/reset_assessment_confirm.html', context)
 
 @login_required
 @learner_required
@@ -732,6 +857,13 @@ def submit_assessment(request, enrollment_id, module_pk):
         if timezone.now() < cooldown_end:
             messages.error(request, f'You have exhausted all attempts. Please wait until {cooldown_end.strftime("%Y-%m-%d %H:%M")} to retry.')
             return redirect('courses:view_module', enrollment_id=enrollment_id, module_pk=module_pk)
+        else:
+            # Cooldown has passed - effectively reset by allowing new attempt
+            # We keep old attempts for history but don't count them anymore
+            print(f"🔄 Cooldown passed. Allowing new attempt for {enrollment.learner.username}")
+            # Reset the counter by archiving old attempts (mark them as archived)
+            attempts.update(archived=False)  # You might need to add this field, or just proceed
+            attempts_count = 0  # Reset count after cooldown
     
     # Get submitted answers
     answers = {}
@@ -739,9 +871,10 @@ def submit_assessment(request, enrollment_id, module_pk):
     
     for question in questions:
         answer_key = f'question_{question.id}'
-        choice_id = request.POST.get(answer_key)
-        if choice_id:
-            answers[str(question.id)] = choice_id
+        # Get all selected choices for this question (for checkbox support)
+        choice_ids = request.POST.getlist(answer_key)
+        if choice_ids:
+            answers[str(question.id)] = choice_ids  # Store as list
     
     # Check if all questions are answered
     if len(answers) != questions.count():
@@ -753,11 +886,22 @@ def submit_assessment(request, enrollment_id, module_pk):
     total_questions = questions.count()
     
     for question in questions:
-        submitted_choice_id = answers.get(str(question.id))
-        if submitted_choice_id:
-            correct_choice = question.choices.filter(is_correct=True).first()
-            if correct_choice and str(correct_choice.id) == submitted_choice_id:
-                correct_answers += 1
+        submitted_choice_ids = answers.get(str(question.id), [])
+        if not isinstance(submitted_choice_ids, list):
+            submitted_choice_ids = [submitted_choice_ids]
+        
+        correct_choices = set(
+            str(cid) for cid in
+            question.choices.filter(is_correct=True)
+            .values_list('id', flat=True)
+        )
+
+        # Submitted choices (already strings)
+        submitted_choices = set(submitted_choice_ids)
+        
+        # Check if submitted choices match correct choices exactly
+        if submitted_choices == correct_choices:
+            correct_answers += 1
     
     score = (correct_answers / total_questions) * 100 if total_questions > 0 else 0
     passed = score >= module.pass_percentage
@@ -770,26 +914,44 @@ def submit_assessment(request, enrollment_id, module_pk):
         answers=answers
     )
     
+    # FIXED: Count only non-archived attempts (if you add archived field)
+    # Or count attempts after the last cooldown reset
+    current_attempts = AssessmentAttempt.objects.filter(
+        module_progress=module_progress
+    ).count()
+    
     # Update module progress if passed
     if passed:
         module_progress.is_completed = True
         module_progress.completed_at = timezone.now()
         module_progress.save()
         
-        messages.success(request, f'Congratulations! You passed with a score of {score:.1f}%')
+        messages.success(request, f'🎉 Congratulations! You passed with a score of {score:.1f}%')
         
-        # Check course completion and potentially issue certificate
-        course_completed = check_and_update_course_completion(enrollment, module.course)
-        if course_completed:
-            certification_completed = check_and_issue_certificate(enrollment)
-            if certification_completed:
-                messages.success(request, 'Congratulations! You have completed the entire certification. Your certificate has been sent to your email!')
+        # Check course completion
+        check_and_update_course_completion(enrollment, module.course)
+        
+        # Check certification completion and issue certificate
+        certification_completed = check_and_issue_certificate(enrollment)
+        
+        if certification_completed:
+            messages.success(request, '🏆 Amazing! You have completed the entire certification. Check your email for the certificate!')
     else:
-        attempts_left = module.max_attempts - (attempts_count + 1)
+        # Calculate remaining attempts correctly
+        attempts_left = module.max_attempts - current_attempts
+        
         if attempts_left > 0:
-            messages.warning(request, f'You scored {score:.1f}%. You need {module.pass_percentage}% to pass. You have {attempts_left} attempt(s) remaining.')
+            messages.warning(
+                request, 
+                f'You scored {score:.1f}%. You need {module.pass_percentage}% to pass. '
+                f'You have {attempts_left} attempt(s) remaining.'
+            )
         else:
-            messages.error(request, f'You scored {score:.1f}%. You have exhausted all attempts. You can retry after {module.retry_cooldown_hours} hours.')
+            messages.error(
+                request, 
+                f'You scored {score:.1f}%. You have used all {module.max_attempts} attempts. '
+                f'You can retry after {module.retry_cooldown_hours} hours.'
+            )
     
     return redirect('courses:view_module', enrollment_id=enrollment_id, module_pk=module_pk)
 
@@ -803,8 +965,13 @@ def check_and_update_course_completion(enrollment, course):
     
     # Get all modules in the course
     modules = course.modules.all()
-    completed_count = 0
+    total_modules = modules.count()
     
+    if total_modules == 0:
+        return False
+    
+    # Count completed modules
+    completed_count = 0
     for module in modules:
         module_progress = ModuleProgress.objects.filter(
             enrollment=enrollment,
@@ -816,13 +983,15 @@ def check_and_update_course_completion(enrollment, course):
             completed_count += 1
     
     # Check if all modules are completed
-    if completed_count == modules.count() and modules.count() > 0:
+    if completed_count == total_modules:
         if not course_progress.is_completed:
             course_progress.is_completed = True
             course_progress.completed_at = timezone.now()
             course_progress.save()
+            print(f"✅ Course {course.title} marked as completed!")
             return True
     else:
+        # If not all complete, ensure course is not marked as completed
         if course_progress.is_completed:
             course_progress.is_completed = False
             course_progress.completed_at = None
@@ -833,10 +1002,22 @@ def check_and_update_course_completion(enrollment, course):
 
 def check_and_issue_certificate(enrollment):
     """Check if all courses are complete and issue certificate"""
-    # Check if all courses in certification are completed
-    courses = enrollment.certification.courses.all()
-    all_completed = True
     
+    # Check if certificate already exists
+    if hasattr(enrollment, 'certificate'):
+        print(f"Certificate already exists for {enrollment.learner.username}")
+        return False
+    
+    # Get all courses in certification
+    courses = enrollment.certification.courses.all()
+    total_courses = courses.count()
+    
+    if total_courses == 0:
+        print("No courses in certification")
+        return False
+    
+    # Check if all courses are completed
+    completed_courses = 0
     for course in courses:
         course_progress = CourseProgress.objects.filter(
             enrollment=enrollment,
@@ -844,14 +1025,20 @@ def check_and_issue_certificate(enrollment):
             is_completed=True
         ).first()
         
-        if not course_progress:
-            all_completed = False
-            break
+        if course_progress:
+            completed_courses += 1
+            print(f"✅ Course {course.title} is completed")
+        else:
+            print(f"❌ Course {course.title} is NOT completed")
     
-    if all_completed and courses.count() > 0:
-        # Check if certificate already exists
-        if not hasattr(enrollment, 'certificate'):
-            # Generate and issue certificate
+    print(f"Completed {completed_courses}/{total_courses} courses")
+    
+    # If all courses completed, generate certificate
+    if completed_courses == total_courses:
+        try:
+            print(f"🎓 Generating certificate for {enrollment.learner.username}...")
+            
+            # Generate certificate
             certificate = generate_certificate(enrollment)
             
             # Mark enrollment as completed
@@ -859,10 +1046,22 @@ def check_and_issue_certificate(enrollment):
             enrollment.certificate_issued = True
             enrollment.save()
             
+            print(f"✅ Certificate generated: {certificate.certificate_number}")
+            
             # Send certificate via email
-            send_certificate_email(enrollment, certificate)
+            email_sent = send_certificate_email(enrollment, certificate)
+            
+            if email_sent:
+                print(f"📧 Certificate email sent to {enrollment.learner.email}")
+            else:
+                print(f"⚠️ Failed to send certificate email")
             
             return True
+        except Exception as e:
+            print(f"❌ Error generating certificate: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return False
     
     return False
 

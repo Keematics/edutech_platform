@@ -9,43 +9,44 @@
         <div class="card">
             <div class="card-body text-center">
                 {% if user.profile_picture %}
-                    <img src="{{ user.profile_picture.url }}" alt="Profile Picture" 
-                         class="rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;">
+                <img src="{{ user.profile_picture.url }}" alt="Profile Picture" class="rounded-circle mb-3"
+                    style="width: 150px; height: 150px; object-fit: cover;">
                 {% else %}
-                    <div class="rounded-circle bg-secondary d-inline-flex align-items-center justify-content-center mb-3"
-                         style="width: 150px; height: 150px;">
-                        <i class="fas fa-user fa-4x text-white"></i>
-                    </div>
+                <div class="rounded-circle bg-secondary d-inline-flex align-items-center justify-content-center mb-3"
+                    style="width: 150px; height: 150px;">
+                    <i class="fas fa-user fa-4x text-white"></i>
+                </div>
                 {% endif %}
-                
+
                 <h5 class="card-title">{{ user.first_name }} {{ user.last_name }}</h5>
                 <p class="text-muted">@{{ user.username }}</p>
-                
+
                 <span class="badge bg-primary mb-2">
-                    <i class="fas fa-{% if user.user_type == 'learner' %}user-graduate{% else %}chalkboard-teacher{% endif %}"></i>
+                    <i
+                        class="fas fa-{% if user.user_type == 'learner' %}user-graduate{% else %}chalkboard-teacher{% endif %}"></i>
                     {{ user.get_user_type_display }}
                 </span>
-                
+
                 <p class="small text-muted mt-3">
-                    <i class="fas fa-calendar-alt"></i> 
+                    <i class="fas fa-calendar-alt"></i>
                     Joined {{ user.created_at|date:"M Y" }}
                 </p>
             </div>
         </div>
-        
+
         <div class="card mt-3">
             <div class="list-group list-group-flush">
                 <a href="#personal-info" class="list-group-item list-group-item-action">
                     <i class="fas fa-user"></i> Personal Information
                 </a>
                 <a href="#profile-info" class="list-group-item list-group-item-action">
-                    <i class="fas fa-id-card"></i> 
+                    <i class="fas fa-id-card"></i>
                     {% if user.user_type == 'learner' %}Learning{% else %}Professional{% endif %} Profile
                 </a>
             </div>
         </div>
     </div>
-    
+
     <div class="col-md-9">
         <!-- Edit Profile Form -->
         <div class="card mb-4" id="personal-info">
@@ -55,208 +56,287 @@
             <div class="card-body">
                 <form method="post" enctype="multipart/form-data" id="userProfileForm">
                     {% csrf_token %}
-                    
+                    <input type="hidden" name="form_type" value="user_form">
+
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="{{ user_form.first_name.id_for_label }}" class="form-label">First Name *</label>
                             {{ user_form.first_name }}
                             {% if user_form.first_name.errors %}
-                                <div class="text-danger">{{ user_form.first_name.errors.0 }}</div>
+                            <div class="text-danger">{{ user_form.first_name.errors.0 }}</div>
                             {% endif %}
                         </div>
-                        
+
                         <div class="col-md-6 mb-3">
                             <label for="{{ user_form.last_name.id_for_label }}" class="form-label">Last Name *</label>
                             {{ user_form.last_name }}
                             {% if user_form.last_name.errors %}
-                                <div class="text-danger">{{ user_form.last_name.errors.0 }}</div>
+                            <div class="text-danger">{{ user_form.last_name.errors.0 }}</div>
                             {% endif %}
                         </div>
                     </div>
-                    
+
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="{{ user_form.email.id_for_label }}" class="form-label">Email *</label>
                             {{ user_form.email }}
                             {% if user_form.email.errors %}
-                                <div class="text-danger">{{ user_form.email.errors.0 }}</div>
+                            <div class="text-danger">{{ user_form.email.errors.0 }}</div>
                             {% endif %}
                         </div>
-                        
+
                         <div class="col-md-6 mb-3">
-                            <label for="{{ user_form.phone_number.id_for_label }}" class="form-label">Phone Number</label>
+                            <label for="{{ user_form.phone_number.id_for_label }}" class="form-label">Phone
+                                Number</label>
                             {{ user_form.phone_number }}
                             {% if user_form.phone_number.errors %}
-                                <div class="text-danger">{{ user_form.phone_number.errors.0 }}</div>
+                            <div class="text-danger">{{ user_form.phone_number.errors.0 }}</div>
                             {% endif %}
                         </div>
                     </div>
-                    
+
                     <div class="mb-3">
-                        <label for="{{ user_form.profile_picture.id_for_label }}" class="form-label">Profile Picture</label>
+                        <label for="{{ user_form.profile_picture.id_for_label }}" class="form-label">Profile
+                            Picture</label>
                         {{ user_form.profile_picture }}
                         {% if user_form.profile_picture.errors %}
-                            <div class="text-danger">{{ user_form.profile_picture.errors.0 }}</div>
+                        <div class="text-danger">{{ user_form.profile_picture.errors.0 }}</div>
                         {% endif %}
                         <small class="form-text text-muted">Upload a profile picture (JPG, PNG, max 2MB)</small>
                     </div>
-                    
+
                     <div class="row">
                         <div class="col-md-4 mb-3">
                             <label for="{{ user_form.city.id_for_label }}" class="form-label">City</label>
                             {{ user_form.city }}
                         </div>
-                        
+
                         <div class="col-md-4 mb-3">
                             <label for="{{ user_form.state.id_for_label }}" class="form-label">State</label>
                             {{ user_form.state }}
                         </div>
-                        
+
                         <div class="col-md-4 mb-3">
                             <label for="{{ user_form.country.id_for_label }}" class="form-label">Country</label>
                             {{ user_form.country }}
                         </div>
                     </div>
-                    
+
                     <div class="mb-3">
                         <label for="{{ user_form.bio.id_for_label }}" class="form-label">Bio</label>
                         {{ user_form.bio }}
                         <small class="form-text text-muted">Tell us about yourself</small>
                     </div>
-                    
+
                     <button type="submit" class="btn btn-primary">
                         <i class="fas fa-save"></i> Save Personal Information
                     </button>
                 </form>
             </div>
         </div>
-        
+
         <!-- Profile Specific Information -->
         <div class="card" id="profile-info">
             <div class="card-header">
                 <h4 class="mb-0">
-                    <i class="fas fa-id-card"></i> 
+                    <i class="fas fa-id-card"></i>
                     {% if user.user_type == 'learner' %}Learning{% else %}Professional{% endif %} Profile
                 </h4>
             </div>
             <div class="card-body">
                 <form method="post" id="profileForm">
                     {% csrf_token %}
-                    
+                    <input type="hidden" name="form_type" value="profile_form">
+
                     {% if user.user_type == 'learner' %}
-                        <!-- Learner Profile Fields -->
-                        <div class="mb-3">
-                            <label for="{{ profile_form.reason_for_learning.id_for_label }}" class="form-label">
-                                Reason for Learning
+                    <!-- Learner Profile Fields -->
+                    <div class="mb-3">
+                        <label for="{{ profile_form.reason_for_learning.id_for_label }}" class="form-label">
+                            Reason for Learning
+                        </label>
+                        {{ profile_form.reason_for_learning }}
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ profile_form.current_education_level.id_for_label }}" class="form-label">
+                                Current Education Level
                             </label>
-                            {{ profile_form.reason_for_learning }}
+                            {{ profile_form.current_education_level }}
                         </div>
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ profile_form.current_education_level.id_for_label }}" class="form-label">
-                                    Current Education Level
-                                </label>
-                                {{ profile_form.current_education_level }}
-                            </div>
-                            
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ profile_form.institution.id_for_label }}" class="form-label">
-                                    Institution
-                                </label>
-                                {{ profile_form.institution }}
-                            </div>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="{{ profile_form.preferred_learning_time.id_for_label }}" class="form-label">
-                                Preferred Learning Time
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ profile_form.institution.id_for_label }}" class="form-label">
+                                Institution
                             </label>
-                            {{ profile_form.preferred_learning_time }}
-                            <small class="form-text text-muted">e.g., Evenings, Weekends, etc.</small>
+                            {{ profile_form.institution }}
                         </div>
-                        
-                        <div class="mb-3">
-                            <label for="{{ profile_form.learning_goals.id_for_label }}" class="form-label">
-                                Learning Goals
-                            </label>
-                            {{ profile_form.learning_goals }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ profile_form.preferred_learning_time.id_for_label }}" class="form-label">
+                            Preferred Learning Time
+                        </label>
+                        {{ profile_form.preferred_learning_time }}
+                        <small class="form-text text-muted">e.g., Evenings, Weekends, etc.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ profile_form.learning_goals.id_for_label }}" class="form-label">
+                            Learning Goals
+                        </label>
+                        {{ profile_form.learning_goals }}
+                    </div>
+
+                    <!-- ADD THIS NEW SECTION -->
+                    <h6 class="mb-3 mt-4"><i class="fas fa-signature"></i> Certificate Signature</h6>
+                    <div class="alert alert-info small">
+                        <i class="fas fa-info-circle"></i> Upload your signature to appear on certificates.
+                        For best results, use a transparent PNG image with just your signature (no background).
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ profile_form.signature.id_for_label }}" class="form-label">
+                            Upload Signature (Optional)
+                        </label>
+
+                        {% if user.learner_profile.signature %}
+                        <div class="mb-2 p-3 border rounded bg-white">
+                            <p class="mb-2"><strong>Current Signature:</strong></p>
+                            <img src="{{ user.learner_profile.signature.url }}" alt="Your signature"
+                                style="max-height: 80px; background: repeating-linear-gradient(45deg, #f0f0f0, #f0f0f0 10px, #ffffff 10px, #ffffff 20px);">
+                            <p class="text-muted small mt-2">
+                                <i class="fas fa-check-circle text-success"></i> Signature uploaded
+                            </p>
                         </div>
-                        
+                        {% endif %}
+
+                        {{ profile_form.signature }}
+                        <small class="form-text text-muted">
+                            {{ profile_form.signature.help_text }}
+                            <br><strong>Tips:</strong>
+                            <ul class="small mt-1">
+                                <li>Sign on white paper with black pen</li>
+                                <li>Take a clear photo or scan</li>
+                                <li>Use online tools to remove background (e.g., remove.bg)</li>
+                                <li>Save as PNG with transparency</li>
+                                <li>Max size: 2MB</li>
+                            </ul>
+                        </small>
+                    </div>
+
                     {% else %}
-                        <!-- Tutor Profile Fields -->
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ profile_form.employment_status.id_for_label }}" class="form-label">
-                                    Employment Status
-                                </label>
-                                {{ profile_form.employment_status }}
-                            </div>
-                            
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ profile_form.years_of_experience.id_for_label }}" class="form-label">
-                                    Years of Experience
-                                </label>
-                                {{ profile_form.years_of_experience }}
-                            </div>
-                        </div>
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ profile_form.current_company.id_for_label }}" class="form-label">
-                                    Current Company
-                                </label>
-                                {{ profile_form.current_company }}
-                            </div>
-                            
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ profile_form.previous_company.id_for_label }}" class="form-label">
-                                    Previous Company
-                                </label>
-                                {{ profile_form.previous_company }}
-                            </div>
-                        </div>
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ profile_form.highest_education.id_for_label }}" class="form-label">
-                                    Highest Education
-                                </label>
-                                {{ profile_form.highest_education }}
-                            </div>
-                            
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ profile_form.specialization.id_for_label }}" class="form-label">
-                                    Specialization
-                                </label>
-                                {{ profile_form.specialization }}
-                            </div>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="{{ profile_form.certifications.id_for_label }}" class="form-label">
-                                Professional Certifications
+                    <!-- Tutor Profile Fields -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ profile_form.employment_status.id_for_label }}" class="form-label">
+                                Employment Status
                             </label>
-                            {{ profile_form.certifications }}
+                            {{ profile_form.employment_status }}
                         </div>
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ profile_form.linkedin_url.id_for_label }}" class="form-label">
-                                    LinkedIn Profile URL
-                                </label>
-                                {{ profile_form.linkedin_url }}
-                            </div>
-                            
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ profile_form.portfolio_url.id_for_label }}" class="form-label">
-                                    Portfolio URL
-                                </label>
-                                {{ profile_form.portfolio_url }}
-                            </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ profile_form.years_of_experience.id_for_label }}" class="form-label">
+                                Years of Experience
+                            </label>
+                            {{ profile_form.years_of_experience }}
                         </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ profile_form.current_company.id_for_label }}" class="form-label">
+                                Current Company
+                            </label>
+                            {{ profile_form.current_company }}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ profile_form.previous_company.id_for_label }}" class="form-label">
+                                Previous Company
+                            </label>
+                            {{ profile_form.previous_company }}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ profile_form.highest_education.id_for_label }}" class="form-label">
+                                Highest Education
+                            </label>
+                            {{ profile_form.highest_education }}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ profile_form.specialization.id_for_label }}" class="form-label">
+                                Specialization
+                            </label>
+                            {{ profile_form.specialization }}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ profile_form.certifications.id_for_label }}" class="form-label">
+                            Professional Certifications
+                        </label>
+                        {{ profile_form.certifications }}
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ profile_form.linkedin_url.id_for_label }}" class="form-label">
+                                LinkedIn Profile URL
+                            </label>
+                            {{ profile_form.linkedin_url }}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ profile_form.portfolio_url.id_for_label }}" class="form-label">
+                                Portfolio URL
+                            </label>
+                            {{ profile_form.portfolio_url }}
+                        </div>
+                    </div>
+
+                    <!-- ADD THIS NEW SECTION FOR TUTORS TOO -->
+                    <h6 class="mb-3 mt-4"><i class="fas fa-signature"></i> Certificate Signature</h6>
+                    <div class="alert alert-info small">
+                        <i class="fas fa-info-circle"></i> Your signature will appear on certificates issued to learners
+                        who complete your courses.
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ profile_form.signature.id_for_label }}" class="form-label">
+                            Upload Signature (Optional)
+                        </label>
+
+                        {% if user.tutor_profile.signature %}
+                        <div class="mb-2 p-3 border rounded bg-white">
+                            <p class="mb-2"><strong>Current Signature:</strong></p>
+                            <img src="{{ user.tutor_profile.signature.url }}" alt="Your signature"
+                                style="max-height: 80px; background: repeating-linear-gradient(45deg, #f0f0f0, #f0f0f0 10px, #ffffff 10px, #ffffff 20px);">
+                            <p class="text-muted small mt-2">
+                                <i class="fas fa-check-circle text-success"></i> Signature uploaded
+                            </p>
+                        </div>
+                        {% endif %}
+
+                        {{ profile_form.signature }}
+                        <small class="form-text text-muted">
+                            {{ profile_form.signature.help_text }}
+                            <br><strong>Tips for creating a digital signature:</strong>
+                            <ul class="small mt-1">
+                                <li>Sign on white paper with black/blue pen</li>
+                                <li>Scan or photograph clearly</li>
+                                <li>Use <a href="https://www.remove.bg" target="_blank">remove.bg</a> to remove
+                                    background</li>
+                                <li>Save as PNG format</li>
+                                <li>Keep file size under 2MB</li>
+                            </ul>
+                        </small>
+                    </div>
                     {% endif %}
-                    
+
                     <button type="submit" class="btn btn-primary">
                         <i class="fas fa-save"></i> Save Profile Information
                     </button>
@@ -267,15 +347,15 @@
 </div>
 
 <script>
-// Client-side validation
-document.getElementById('userProfileForm').addEventListener('submit', function(e) {
-    const email = document.querySelector('input[name="email"]');
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    
-    if (!emailRegex.test(email.value)) {
-        e.preventDefault();
-        alert('Please enter a valid email address');
-    }
-});
+    // Client-side validation
+    document.getElementById('userProfileForm').addEventListener('submit', function (e) {
+        const email = document.querySelector('input[name="email"]');
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailRegex.test(email.value)) {
+            e.preventDefault();
+            alert('Please enter a valid email address');
+        }
+    });
 </script>
 {% endblock %}
